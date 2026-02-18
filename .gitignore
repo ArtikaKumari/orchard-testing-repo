@@ -1,0 +1,54 @@
+# Node.js
+node_modules/
+.next/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# Uploads and temporary files
+uploads/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+.env.development
+.env.development.local
+
+# Azure deployment config (contains secrets)
+azure-config-*.env
+azure/*.env
+
+# Docker
+*.log
+
+# Worktrees
+.worktrees/
+
+Orchard-2.0/
+
+# Markdown policy
+*.md
+!/README.md

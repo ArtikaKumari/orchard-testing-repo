@@ -1,0 +1,170 @@
+services:
+  # PostgreSQL with pgvector extension
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: orchard-postgres
+    environment:
+      POSTGRES_DB: orchard
+      POSTGRES_USER: orchard
+      POSTGRES_PASSWORD: orchard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pipeline-visibility_orchard-db:/var/lib/postgresql/data
+      - ./Orchard-server/bootstrap:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orchard"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orchard-network
+
+  ragorch:
+    build:
+      context: ./RAGorch
+      dockerfile: Dockerfile
+    container_name: ragorch
+    ports:
+      - "8002:8002"
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1/responses}
+      - VLM_MODEL=${VLM_MODEL:-qwen/qwen-2-vl-72b-instruct}
+      - TEXT_EMBEDDING_API_KEY=${OPENROUTER_API_KEY:-}
+      - TEXT_EMBEDDING_MODEL=${TEXT_EMBEDDING_MODEL:-openai/text-embedding-3-small}
+      - ORCHARD_SERVER_CALLBACK_URL=http://orchard-server:3000/api/ragorch/callback
+      - ORCHARD_SERVER_URL=http://orchard-server:3000/api
+      - RAGORCH_HOST=0.0.0.0
+      - RAGORCH_PORT=8002
+      - RAGORCH_VLM_CONCURRENCY=32
+      - RAGORCH_OCR_CONCURRENCY=10
+    volumes:
+      - ragorch-data:/data/ragorch
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      orchard-server:
+        condition: service_healthy
+    networks:
+      - orchard-network
+
+  # Orchard Agent - LangGraph-powered document intelligence
+  orchard-agent:
+    build:
+      context: ./Orchard-agent
+      dockerfile: Dockerfile
+    container_name: orchard-agent
+    ports:
+      - "8001:8001"
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_BASE_URL=${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      - ORCHARD_DEFAULT_MODEL=${ORCHARD_DEFAULT_MODEL:-x-ai/grok-4.1-fast}
+      - ORCHARD_SERVER_URL=http://orchard-server:3000/api
+      - ORCHARD_HOST=0.0.0.0
+      - ORCHARD_PORT=8001
+      - ORCHARD_DEBUG=${ORCHARD_DEBUG:-true}
+    depends_on:
+      - orchard-server
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - orchard-network
+
+  # Orchard Node.js backend
+  orchard-server:
+    build:
+      context: ./Orchard-server
+      dockerfile: Dockerfile
+    container_name: orchard-server
+    ports:
+      - "3000:3000"
+    environment:
+      # Database
+      - DATABASE_URL=postgresql://orchard:orchard@postgres:5432/orchard
+      - PGHOST=postgres
+      - PGPORT=5432
+      - PGUSER=orchard
+      - PGPASSWORD=orchard
+      - PGDATABASE=orchard
+
+      # Services
+      - RAGORCH_SERVICE_URL=http://ragorch:8002
+      - RAGORCH_CALLBACK_URL=http://orchard-server:3000/api/ragorch/callback
+      - RAGORCH_STORAGE_ROOT=/data/ragorch
+      - PORT=3000
+
+      # OpenRouter (set these in .env file)
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+
+      # Models
+      - VLM_MODEL=${VLM_MODEL:-qwen/qwen-2-vl-72b-instruct}
+      - TEXT_EMBEDDING_MODEL=${TEXT_EMBEDDING_MODEL:-text-embedding-3-large}
+      - TEXT_EMBEDDING_PROVIDER=${TEXT_EMBEDDING_PROVIDER:-openai}
+      - TEXT_EMBEDDING_API_KEY=${TEXT_EMBEDDING_API_KEY:-}
+
+      # Task context limits (~100k tokens at 4 chars/token)
+      - TASK_MAX_CONTEXT_CHARS=${TASK_MAX_CONTEXT_CHARS:-400000}
+
+      # Other
+      - NODE_ENV=development
+      - CLICKUP_SHARED_SECRET=${CLICKUP_SHARED_SECRET:-}
+    volumes:
+      - ./Orchard-server/uploads:/app/uploads
+      - ragorch-data:/data/ragorch
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - orchard-network
+
+  # Orchard AI - Next.js frontend
+  orchard-client:
+    build:
+      context: ./Orchard-client
+      dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* vars must be passed at build time
+        - NEXT_PUBLIC_API_URL=http://localhost:3000/api
+        - NEXT_PUBLIC_AGENT_URL=http://localhost:8001
+    container_name: orchard-client
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=production
+      # Server-side API URL for container-to-container communication
+      - SERVER_API_URL=http://orchard-server:3000/api
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    depends_on:
+      - orchard-server
+      - orchard-agent
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - orchard-network
+
+volumes:
+  pipeline-visibility_orchard-db:
+    external: true
+  ragorch-data:
+    driver: local
+
+networks:
+  orchard-network:
+    driver: bridge

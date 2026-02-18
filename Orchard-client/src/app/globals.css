@@ -1,0 +1,176 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Orchard AI Theme - Professional, warm, forest-inspired */
+:root {
+  /* Primary palette - Forest greens */
+  --orchard-forest: #2D4A3E;      /* Deep forest green - primary actions, headers */
+  --orchard-sage: #5C7C6E;        /* Sage - secondary elements */
+  --orchard-moss: #8BA888;        /* Moss - accents, highlights */
+  
+  /* Neutral palette - Warm browns and creams */
+  --orchard-cream: #F5F2EB;       /* Warm cream - main background */
+  --orchard-bark: #4A3728;        /* Warm brown - text emphasis, headings */
+  --orchard-parchment: #FFFEF9;   /* Off-white - cards, panels, chat bubbles */
+  --orchard-gold: #B8934A;        /* Muted gold - special highlights, links */
+  
+  /* Functional colours */
+  --orchard-text: #3D3D3D;        /* Main body text */
+  --orchard-text-muted: #6B6B6B;  /* Secondary text */
+  --orchard-border: #E0DCD4;      /* Subtle borders */
+  --orchard-shadow: rgba(45, 74, 62, 0.08);
+  
+  /* Spacing and sizing */
+  --header-height: 4rem;
+  --panel-min-width: 320px;
+  
+  /* Typography */
+  --font-sans: 'Source Sans 3', system-ui, sans-serif;
+  --font-serif: 'Libre Baskerville', Georgia, serif;
+}
+
+/* Base styles */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--orchard-cream);
+  color: var(--orchard-text);
+  line-height: 1.6;
+}
+
+/* Custom scrollbar - subtle, professional */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--orchard-sage);
+  border-radius: 4px;
+  opacity: 0.6;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--orchard-forest);
+}
+
+/* Typography utilities */
+.heading-serif {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--orchard-bark);
+  letter-spacing: -0.01em;
+}
+
+/* Focus states - accessible but on-brand */
+:focus-visible {
+  outline: 2px solid var(--orchard-moss);
+  outline-offset: 2px;
+}
+
+/* Selection colour */
+::selection {
+  background-color: var(--orchard-moss);
+  color: white;
+}
+
+/* Utility classes for the Orchard theme */
+@layer utilities {
+  .bg-gradient-orchard {
+    background: linear-gradient(
+      135deg,
+      var(--orchard-cream) 0%,
+      var(--orchard-parchment) 100%
+    );
+  }
+  
+  .shadow-orchard {
+    box-shadow: 
+      0 1px 3px var(--orchard-shadow),
+      0 4px 12px var(--orchard-shadow);
+  }
+  
+  .shadow-orchard-lg {
+    box-shadow: 
+      0 4px 6px var(--orchard-shadow),
+      0 10px 40px var(--orchard-shadow);
+  }
+  
+  .border-orchard {
+    border-color: var(--orchard-border);
+  }
+  
+  /* Smooth panel transitions */
+  .panel-transition {
+    transition: width 200ms ease-out, opacity 150ms ease-out;
+  }
+}
+
+/* Animation for streaming text */
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 1.5s ease-in-out infinite;
+}
+
+/* Resize handle styling */
+.resize-handle {
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+}
+
+.resize-handle:hover,
+.resize-handle:active {
+  background-color: var(--orchard-moss);
+}
+
+/* PDF Text Layer Styles - Native PDF.js text layer (v4) */
+.textLayer {
+  position: absolute;
+  text-align: initial;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  z-index: 1;
+}
+
+.textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+
+/* Unified selection styling */
+.textLayer ::selection {
+  background: rgba(0, 0, 255, 0.2);
+  color: transparent;
+}
+
+.textLayer ::-moz-selection {
+  background: rgba(0, 0, 255, 0.2);
+  color: transparent;
+}
+
+
+
+
+
