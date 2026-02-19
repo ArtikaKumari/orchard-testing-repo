@@ -7,7 +7,7 @@ on:
 
 env:
   REGISTRY: orchardairegistry-hvgrcecce0gvh4f0.azurecr.io
-  RESOURCE_GROUP: orchard-rg
+  RESOURCE_GROUP: Orchard-AI
 
 jobs:
   changes:
