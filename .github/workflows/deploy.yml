@@ -4,42 +4,54 @@ on:
   push:
     branches:
       - main
-    paths:
-      - 'Orchard-server/**'
-      - 'Orchard-client/**'
-      - 'Orchard-agent/**'
-      - 'RAGorch/**'
 
 env:
   REGISTRY: orchardairegistry-hvgrcecce0gvh4f0.azurecr.io
   RESOURCE_GROUP: orchard-rg
 
 jobs:
-  deploy-server:
+  changes:
     runs-on: ubuntu-latest
-    if: |
-      contains(github.event.head_commit.modified, 'Orchard-server/') ||
-      contains(github.event.head_commit.added, 'Orchard-server/')
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      client: ${{ steps.filter.outputs.client }}
+      agent: ${{ steps.filter.outputs.agent }}
+      ragorch: ${{ steps.filter.outputs.ragorch }}
     steps:
       - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'Orchard-server/**'
+            client:
+              - 'Orchard-client/**'
+            agent:
+              - 'Orchard-agent/**'
+            ragorch:
+              - 'RAGorch/**'
 
+  deploy-server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Azure Login
         uses: azure/login@v1
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Login to ACR
         uses: azure/docker-login@v1
         with:
           login-server: ${{ env.REGISTRY }}
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
-
       - name: Build and push orchard-server
         run: |
           docker build -t ${{ env.REGISTRY }}/orchard-server:latest ./Orchard-server
           docker push ${{ env.REGISTRY }}/orchard-server:latest
-
       - name: Deploy to Container App
         run: |
           az containerapp update \
@@ -48,25 +60,21 @@ jobs:
             --image ${{ env.REGISTRY }}/orchard-server:latest
 
   deploy-client:
+    needs: changes
+    if: needs.changes.outputs.client == 'true'
     runs-on: ubuntu-latest
-    if: |
-      contains(github.event.head_commit.modified, 'Orchard-client/') ||
-      contains(github.event.head_commit.added, 'Orchard-client/')
     steps:
       - uses: actions/checkout@v4
-
       - name: Azure Login
         uses: azure/login@v1
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Login to ACR
         uses: azure/docker-login@v1
         with:
           login-server: ${{ env.REGISTRY }}
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
-
       - name: Build and push orchard-client
         run: |
           docker build \
@@ -75,7 +83,6 @@ jobs:
             -t ${{ env.REGISTRY }}/orchard-client:latest \
             ./Orchard-client
           docker push ${{ env.REGISTRY }}/orchard-client:latest
-
       - name: Deploy to Container App
         run: |
           az containerapp update \
@@ -84,30 +91,25 @@ jobs:
             --image ${{ env.REGISTRY }}/orchard-client:latest
 
   deploy-agent:
+    needs: changes
+    if: needs.changes.outputs.agent == 'true'
     runs-on: ubuntu-latest
-    if: |
-      contains(github.event.head_commit.modified, 'Orchard-agent/') ||
-      contains(github.event.head_commit.added, 'Orchard-agent/')
     steps:
       - uses: actions/checkout@v4
-
       - name: Azure Login
         uses: azure/login@v1
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Login to ACR
         uses: azure/docker-login@v1
         with:
           login-server: ${{ env.REGISTRY }}
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
-
       - name: Build and push orchard-agent
         run: |
           docker build -t ${{ env.REGISTRY }}/orchard-agent:latest ./Orchard-agent
           docker push ${{ env.REGISTRY }}/orchard-agent:latest
-
       - name: Deploy to Container App
         run: |
           az containerapp update \
@@ -116,30 +118,25 @@ jobs:
             --image ${{ env.REGISTRY }}/orchard-agent:latest
 
   deploy-ragorch:
+    needs: changes
+    if: needs.changes.outputs.ragorch == 'true'
     runs-on: ubuntu-latest
-    if: |
-      contains(github.event.head_commit.modified, 'RAGorch/') ||
-      contains(github.event.head_commit.added, 'RAGorch/')
     steps:
       - uses: actions/checkout@v4
-
       - name: Azure Login
         uses: azure/login@v1
         with:
           creds: ${{ secrets.AZURE_CREDENTIALS }}
-
       - name: Login to ACR
         uses: azure/docker-login@v1
         with:
           login-server: ${{ env.REGISTRY }}
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
-
       - name: Build and push ragorch
         run: |
           docker build -t ${{ env.REGISTRY }}/ragorch:latest ./RAGorch
           docker push ${{ env.REGISTRY }}/ragorch:latest
-
       - name: Deploy to Container App
         run: |
           az containerapp update \
