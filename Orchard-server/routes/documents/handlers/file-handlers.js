@@ -35,12 +35,12 @@ export async function getDocumentFile(req, res, next) {
 
     // Use ragorch jobId to find the correct file path
     const ragorchJobId = metadata?.ragorch?.jobId;
-    if (!ragurchJobId) {
+    if (!ragorchJobId) {
       return res.status(404).json({ error: 'Document has no ragorch job ID in metadata' });
     }
 
     const fileStorageRoot = process.env.FILE_STORAGE_ROOT || '/data/ragorch';
-    const sourcePath = path.join(fileStorageRoot, 'jobs', ragurchJobId, 'input.pdf');
+    const sourcePath = path.join(fileStorageRoot, 'jobs', ragorchJobId, 'input.pdf');
 
     if (!fs.existsSync(sourcePath)) {
       return res.status(404).json({ error: 'PDF file not found on disk' });
