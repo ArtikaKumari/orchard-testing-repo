@@ -57,7 +57,7 @@ export async function getDocumentDetails(pool, documentId) {
 
 export async function getDocumentStorageInfo(pool, documentId) {
   const result = await pool.query(
-    `SELECT original_filename, storage_root FROM documents WHERE id = $1`,
+    `SELECT original_filename, storage_root, metadata  FROM documents WHERE id = $1`,
     [documentId]
   );
   return result.rows[0] || null;
