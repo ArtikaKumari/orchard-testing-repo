@@ -18,7 +18,7 @@ export async function getDocumentFile(req, res, next) {
       return res.status(404).json({ error: 'Document not found' });
     }
 
-    const { original_filename: originalFilename, storage_root: storageRoot } = storageInfo;
+    const { original_filename: originalFilename, storage_root: storageRoot, metadata } = storageInfo;
 
     if (storageRoot && storageRoot.startsWith('s3://')) {
       const s3Path = `${storageRoot}/source/${originalFilename}`;
@@ -26,7 +26,6 @@ export async function getDocumentFile(req, res, next) {
       if (!stream) {
         return res.status(404).json({ error: 'PDF file not found in storage' });
       }
-
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `inline; filename="${originalFilename}"`);
       res.setHeader('Access-Control-Allow-Origin', '*');
@@ -34,12 +33,15 @@ export async function getDocumentFile(req, res, next) {
       return;
     }
 
-    const documentDir = getDocumentStorageRoot(storageRoot);
-    if (!documentDir) {
-      return res.status(404).json({ error: 'Document storage missing' });
+    // Use ragorch jobId to find the correct file path
+    const ragorchJobId = metadata?.ragorch?.jobId;
+    if (!ragurchJobId) {
+      return res.status(404).json({ error: 'Document has no ragorch job ID in metadata' });
     }
 
-    const sourcePath = path.join(documentDir, 'source', originalFilename);
+    const fileStorageRoot = process.env.FILE_STORAGE_ROOT || '/data/ragorch';
+    const sourcePath = path.join(fileStorageRoot, 'jobs', ragurchJobId, 'input.pdf');
+
     if (!fs.existsSync(sourcePath)) {
       return res.status(404).json({ error: 'PDF file not found on disk' });
     }
