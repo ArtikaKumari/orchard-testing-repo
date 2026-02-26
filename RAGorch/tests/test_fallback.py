@@ -286,7 +286,7 @@ class TestPreConfiguredChains:
         assert len(models) == 3
         assert "qwen/qwen3-vl-8b-instruct" in models
         assert "qwen/qwen3-vl-32b-instruct" in models
-        assert "google/gemini-3-flash" in models
+        assert "google/gemini-3-flash-preview" in models
 
     def test_markdown_chain_models(self):
         """Markdown chain has expected models."""
@@ -295,7 +295,7 @@ class TestPreConfiguredChains:
 
         assert len(models) == 3
         assert "qwen/qwen3-vl-8b-instruct" in models
-        assert "google/gemini-3-flash" in models
+        assert "google/gemini-3-flash-preview" in models
         assert "gpt-5.1-mini" in models
 
     def test_vlm_ocr_chain_models(self):
@@ -305,7 +305,7 @@ class TestPreConfiguredChains:
 
         assert len(models) == 3
         assert "qwen/qwen3-vl-32b-instruct" in models
-        assert "google/gemini-3-flash" in models
+        assert "google/gemini-3-flash-preview" in models
         assert "meta-llama/llama-4-maverick" in models
 
 

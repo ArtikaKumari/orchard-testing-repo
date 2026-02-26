@@ -39,6 +39,15 @@ class RuntimeSettings:
 
 _settings_cache: Optional[RuntimeSettings] = None
 _cache_loaded: bool = False
+_MODEL_ALIASES = {
+    "google/gemini-3-flash": "google/gemini-3-flash-preview",
+}
+
+
+def _canonical_model_id(model_id: str) -> str:
+    """Resolve legacy model IDs to currently supported IDs."""
+    value = (model_id or "").strip()
+    return _MODEL_ALIASES.get(value, value)
 
 
 def _defaults_from_env() -> RuntimeSettings:
@@ -48,20 +57,20 @@ def _defaults_from_env() -> RuntimeSettings:
         char_threshold=settings.char_threshold,
         similarity_threshold=SIMILARITY_THRESHOLD,
         ocr_backend=settings.ocr_backend,
-        classification_model_primary=settings.classification_model_primary,
-        classification_model_secondary=settings.classification_model_secondary,
-        classification_model_tertiary=settings.classification_model_tertiary,
-        markdown_model_primary=settings.markdown_model_primary,
-        markdown_model_secondary=settings.markdown_model_secondary,
-        markdown_model_tertiary=settings.markdown_model_tertiary,
-        description_model_primary=settings.description_model_primary,
-        description_model_secondary=settings.description_model_secondary,
-        description_model_tertiary=settings.description_model_tertiary,
-        ocr_model_primary=settings.ocr_model_primary,
-        ocr_model_secondary=settings.ocr_model_secondary,
-        ocr_model_tertiary=settings.ocr_model_tertiary,
-        embedding_model_primary=settings.embedding_model_primary,
-        embedding_model_secondary=settings.embedding_model_secondary,
+        classification_model_primary=_canonical_model_id(settings.classification_model_primary),
+        classification_model_secondary=_canonical_model_id(settings.classification_model_secondary),
+        classification_model_tertiary=_canonical_model_id(settings.classification_model_tertiary),
+        markdown_model_primary=_canonical_model_id(settings.markdown_model_primary),
+        markdown_model_secondary=_canonical_model_id(settings.markdown_model_secondary),
+        markdown_model_tertiary=_canonical_model_id(settings.markdown_model_tertiary),
+        description_model_primary=_canonical_model_id(settings.description_model_primary),
+        description_model_secondary=_canonical_model_id(settings.description_model_secondary),
+        description_model_tertiary=_canonical_model_id(settings.description_model_tertiary),
+        ocr_model_primary=_canonical_model_id(settings.ocr_model_primary),
+        ocr_model_secondary=_canonical_model_id(settings.ocr_model_secondary),
+        ocr_model_tertiary=_canonical_model_id(settings.ocr_model_tertiary),
+        embedding_model_primary=_canonical_model_id(settings.embedding_model_primary),
+        embedding_model_secondary=_canonical_model_id(settings.embedding_model_secondary),
     )
 
 
@@ -71,20 +80,20 @@ def _normalize_settings(payload: dict) -> RuntimeSettings:
         char_threshold=int(payload.get("charThreshold") or defaults.char_threshold),
         similarity_threshold=float(payload.get("similarityThreshold") or defaults.similarity_threshold),
         ocr_backend=str(payload.get("ocrBackend") or defaults.ocr_backend),
-        classification_model_primary=str(payload.get("classificationModelPrimary") or defaults.classification_model_primary),
-        classification_model_secondary=str(payload.get("classificationModelSecondary") or defaults.classification_model_secondary),
-        classification_model_tertiary=str(payload.get("classificationModelTertiary") or defaults.classification_model_tertiary),
-        markdown_model_primary=str(payload.get("markdownModelPrimary") or defaults.markdown_model_primary),
-        markdown_model_secondary=str(payload.get("markdownModelSecondary") or defaults.markdown_model_secondary),
-        markdown_model_tertiary=str(payload.get("markdownModelTertiary") or defaults.markdown_model_tertiary),
-        description_model_primary=str(payload.get("descriptionModelPrimary") or defaults.description_model_primary),
-        description_model_secondary=str(payload.get("descriptionModelSecondary") or defaults.description_model_secondary),
-        description_model_tertiary=str(payload.get("descriptionModelTertiary") or defaults.description_model_tertiary),
-        ocr_model_primary=str(payload.get("ocrModelPrimary") or defaults.ocr_model_primary),
-        ocr_model_secondary=str(payload.get("ocrModelSecondary") or defaults.ocr_model_secondary),
-        ocr_model_tertiary=str(payload.get("ocrModelTertiary") or defaults.ocr_model_tertiary),
-        embedding_model_primary=str(payload.get("embeddingModelPrimary") or defaults.embedding_model_primary),
-        embedding_model_secondary=str(payload.get("embeddingModelSecondary") or defaults.embedding_model_secondary),
+        classification_model_primary=_canonical_model_id(str(payload.get("classificationModelPrimary") or defaults.classification_model_primary)),
+        classification_model_secondary=_canonical_model_id(str(payload.get("classificationModelSecondary") or defaults.classification_model_secondary)),
+        classification_model_tertiary=_canonical_model_id(str(payload.get("classificationModelTertiary") or defaults.classification_model_tertiary)),
+        markdown_model_primary=_canonical_model_id(str(payload.get("markdownModelPrimary") or defaults.markdown_model_primary)),
+        markdown_model_secondary=_canonical_model_id(str(payload.get("markdownModelSecondary") or defaults.markdown_model_secondary)),
+        markdown_model_tertiary=_canonical_model_id(str(payload.get("markdownModelTertiary") or defaults.markdown_model_tertiary)),
+        description_model_primary=_canonical_model_id(str(payload.get("descriptionModelPrimary") or defaults.description_model_primary)),
+        description_model_secondary=_canonical_model_id(str(payload.get("descriptionModelSecondary") or defaults.description_model_secondary)),
+        description_model_tertiary=_canonical_model_id(str(payload.get("descriptionModelTertiary") or defaults.description_model_tertiary)),
+        ocr_model_primary=_canonical_model_id(str(payload.get("ocrModelPrimary") or defaults.ocr_model_primary)),
+        ocr_model_secondary=_canonical_model_id(str(payload.get("ocrModelSecondary") or defaults.ocr_model_secondary)),
+        ocr_model_tertiary=_canonical_model_id(str(payload.get("ocrModelTertiary") or defaults.ocr_model_tertiary)),
+        embedding_model_primary=_canonical_model_id(str(payload.get("embeddingModelPrimary") or defaults.embedding_model_primary)),
+        embedding_model_secondary=_canonical_model_id(str(payload.get("embeddingModelSecondary") or defaults.embedding_model_secondary)),
     )
 
 

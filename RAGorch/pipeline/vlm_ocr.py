@@ -12,6 +12,7 @@ Supported models:
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from dataclasses import dataclass
@@ -20,6 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from loguru import logger
 
 from ..models import BoundingBox, TextFragment
+
+PRIMARY_RETRY_DELAY_SECONDS = 15
 
 
 @dataclass
@@ -423,6 +426,8 @@ class VLMOCRService:
                         max_attempts,
                         exc,
                     )
+                    if model_index == 0 and attempt < max_attempts:
+                        await asyncio.sleep(PRIMARY_RETRY_DELAY_SECONDS)
                     continue
 
                 fragments = parse_ocr_response(response, model, page_width, page_height)
@@ -433,6 +438,8 @@ class VLMOCRService:
                         attempt,
                         max_attempts,
                     )
+                    if model_index == 0 and attempt < max_attempts:
+                        await asyncio.sleep(PRIMARY_RETRY_DELAY_SECONDS)
                     continue
 
                 text = fragments_to_text(fragments)
