@@ -3,6 +3,7 @@
 import { ReactNode } from 'react'
 import { OrchardProvider } from '@/context/OrchardContext'
 import { NavDrawer } from '@/components/navigation/NavDrawer'
+import { SessionProvider } from 'next-auth/react'
 
 interface ProvidersProps {
   children: ReactNode
@@ -10,9 +11,11 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <OrchardProvider>
-      <NavDrawer />
-      {children}
-    </OrchardProvider>
+    <SessionProvider>
+     <OrchardProvider>
+        <NavDrawer />
+         {children}
+     </OrchardProvider>
+     </SessionProvider>
   )
 }

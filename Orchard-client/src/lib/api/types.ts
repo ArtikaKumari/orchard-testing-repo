@@ -27,6 +27,7 @@ export interface Matter {
   dateOfInstruction?: string
   expertName?: string
   canonicalLoiDocumentId?: string | null
+  documentStorageUrl?: string | null
   metadata?: Record<string, any>
   createdAt?: string
   updatedAt?: string

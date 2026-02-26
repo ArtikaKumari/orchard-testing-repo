@@ -3,6 +3,8 @@
 import { useOrchard } from '@/context/OrchardContext'
 import { NavToggle } from '@/components/navigation/NavToggle'
 import { ChevronDown, FileText, Leaf, FolderPlus } from '@/components/ui/Icons'
+import { useSession, signOut } from 'next-auth/react'
+import { useRouter } from 'next/navigation'
 
 export function Header() {
   const {
@@ -16,6 +18,9 @@ export function Header() {
     setPdfPanelVisible,
     setIngestPanelOpen,
   } = useOrchard()
+
+ const { data: session } = useSession()
+ const router = useRouter()
 
   return (
     <header className="h-16 flex-shrink-0 border-b border-orchard bg-orchard-parchment px-6">
@@ -102,6 +107,25 @@ export function Header() {
             <FileText className="h-4 w-4" />
             <span className="hidden sm:inline">Documents</span>
           </button>
+
+        {/* Login / Logout */}
+          {session ? (
+            <button
+              onClick={() => signOut({ callbackUrl: '/' })}
+              className="flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+              title="Sign out"
+            >
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => router.push('/authentication')}
+              className="flex items-center gap-2 rounded-lg border border-orchard bg-white px-3 py-2 text-sm text-orchard-bark hover:bg-orchard-cream transition-colors"
+              title="Sign in with Google"
+            >
+              <span className="hidden sm:inline">Login</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -12,6 +12,7 @@ import { UploadDropzone } from './UploadDropzone'
 import { ProcessingStatus } from './ProcessingStatus'
 import { X, FolderPlus, FileText, Loader, ChevronDown } from '@/components/ui/Icons'
 import { cn } from '@/lib/utils'
+import { useGooglePicker, extractDriveFolderId } from '@/hooks/useGooglePicker'
 
 export function IngestPanel() {
   const {
@@ -28,6 +29,36 @@ export function IngestPanel() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [isUploading, setIsUploading] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
+
+  // Google Drive state
+  const [driveError, setDriveError] = useState<string | null>(null)
+  const [isFetchingFromDrive, setIsFetchingFromDrive] = useState(false)
+
+  // Extract folder ID from the matter's document_storage_url if available.
+  // If null, the picker will fall back to the generic Google Drive view.
+  const folderId = extractDriveFolderId(selectedMatter?.documentStorageUrl)
+
+  // Drive files come back here and are merged into the shared selectedFiles list
+  const handleDriveFiles = useCallback((files: File[]) => {
+    setIsFetchingFromDrive(false)
+    setDriveError(null)
+    setSelectedFiles(prev => [...prev, ...files])
+  }, [])
+
+  const { openPicker } = useGooglePicker({
+    onFilesSelected: handleDriveFiles,
+    onError: (err) => {
+      setIsFetchingFromDrive(false)
+      setDriveError(err)
+    },
+    folderId,  // passes folder ID when available, null triggers generic picker
+  })
+
+  const handleGoogleDriveClick = useCallback(() => {
+    setDriveError(null)
+    setIsFetchingFromDrive(true)
+    openPicker()
+  }, [openPicker])
 
   // Load categories on mount
   useEffect(() => {
@@ -49,7 +80,6 @@ export function IngestPanel() {
   useEffect(() => {
     if (!ingestPanelOpen || !selectedOrganisation || !selectedMatter) return
 
-    // Check if any documents are still processing (includes RAGorch + LOI extraction)
     const hasProcessingDocs = documents.some(
       (d) => d.status === 'uploaded' ||
              d.status === 'processing' ||
@@ -76,11 +106,6 @@ export function IngestPanel() {
     document.addEventListener('keydown', handleEscape)
     return () => document.removeEventListener('keydown', handleEscape)
   }, [ingestPanelOpen, setIngestPanelOpen])
-
-  const handleFilesSelected = useCallback((files: File[]) => {
-    setSelectedFiles(files)
-    setUploadError(null)
-  }, [])
 
   const handleUpload = async () => {
     if (!selectedOrganisation || !selectedMatter || selectedFiles.length === 0) return
@@ -110,9 +135,9 @@ export function IngestPanel() {
     setIngestPanelOpen(false)
     setSelectedFiles([])
     setUploadError(null)
+    setDriveError(null)
   }
 
-  // Don't render if no matter selected
   if (!selectedMatter) return null
 
   return (
@@ -180,16 +205,37 @@ export function IngestPanel() {
             </div>
           </div>
 
-          {/* Upload Dropzone */}
+
+
+          {/* UploadDropzone — selectedFiles controlled from here */}
           <UploadDropzone
-            onFilesSelected={handleFilesSelected}
+            selectedFiles={selectedFiles}
+            onFilesSelected={setSelectedFiles}
+            onGoogleDriveClick={handleGoogleDriveClick}
+            isLoadingFromDrive={isFetchingFromDrive}
             disabled={isUploading}
           />
 
-          {/* Error Message */}
+          {/* Drive folder hint — shown when matter has a linked folder */}
+          {folderId && (
+            <div className="mb-3 flex items-center gap-2 rounded-lg bg-orchard-cream border border-orchard px-3 py-2">
+              <span className="text-xs text-orchard-text-muted">
+                Google Drive button will open this matter's linked folder.
+              </span>
+            </div>
+          )}
+
+          {/* Upload error */}
           {uploadError && (
             <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
               {uploadError}
+            </div>
+          )}
+
+          {/* Drive error */}
+          {driveError && (
+            <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+              {driveError}
             </div>
           )}
 
@@ -239,7 +285,11 @@ export function IngestPanel() {
                         {doc.categoryName || doc.categoryCode}
                       </p>
                     </div>
-                    <ProcessingStatus status={doc.status} ragorch={doc.metadata?.ragorch} loiExtraction={doc.metadata?.loi_extraction} />
+                    <ProcessingStatus
+                      status={doc.status}
+                      ragorch={doc.metadata?.ragorch}
+                      loiExtraction={doc.metadata?.loi_extraction}
+                    />
                   </li>
                 ))}
               </ul>
