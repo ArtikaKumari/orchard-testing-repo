@@ -274,7 +274,7 @@ export default function RagorchReviewPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-orchard-cream">
-      <header className="h-16 flex-shrink-0 border-b border-orchard bg-orchard-parchment px-6">
+      <header className="sticky top-0 z-10 h-16 flex-shrink-0 border-b border-orchard bg-orchard-parchment px-6">
         <div className="flex h-full items-center justify-between">
           <div className="flex items-center gap-4">
             <NavToggle />
