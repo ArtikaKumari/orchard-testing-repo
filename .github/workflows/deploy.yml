@@ -80,6 +80,7 @@ jobs:
           docker build \
             --build-arg NEXT_PUBLIC_API_URL=https://orchard-server.ashyhill-d971278a.australiaeast.azurecontainerapps.io/api \
             --build-arg NEXT_PUBLIC_AGENT_URL=https://orchard-agent.ashyhill-d971278a.australiaeast.azurecontainerapps.io \
+            --build-arg NEXT_PUBLIC_GOOGLE_API_KEY=${{ secrets.NEXT_PUBLIC_GOOGLE_API_KEY }} \
             -t ${{ env.REGISTRY }}/orchard-client:latest \
             ./Orchard-client
           docker push ${{ env.REGISTRY }}/orchard-client:latest
