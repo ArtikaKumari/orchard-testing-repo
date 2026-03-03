@@ -525,49 +525,32 @@ export function ChatPanel({ mode = 'facts' }: { mode?: 'facts' | 'sheldon' }) {
 
       setInput('')
 
-      const isFirstMessage = !selectedThreadId || messages.length === 0
+      // Always create a fresh thread for task runs
+      const newThread = await chatAPI.createThread(
+        selectedMatter.id,
+        userPrompt.slice(0, 60),
+        mode
+      )
+      const threadId = newThread.id
+      setSelectedThreadId(threadId)
+      currentThreadIdRef.current = threadId
+      setThreads((prev) => [newThread, ...prev])
 
-      let threadId = selectedThreadId
-      if (!threadId) {
-        const newThread = await chatAPI.createThread(
-          selectedMatter.id,
-          userPrompt.slice(0, 60),
-          mode
-        )
-        threadId = newThread.id
-        setSelectedThreadId(threadId)
-        currentThreadIdRef.current = threadId
-        setThreads((prev) => [newThread, ...prev])
-      } else if (isFirstMessage && threadId) {
-        const newTitle = userPrompt.slice(0, 60)
-        try {
-          await chatAPI.renameThread(threadId, newTitle)
-          setThreads((prev) =>
-            prev.map((t) => t.id === threadId ? { ...t, title: newTitle } : t)
-          )
-        } catch (err) {
-          console.error('[ChatPanel] Failed to rename thread:', err)
-        }
-      }
+      await chatAPI.addMessage(threadId, 'user', userPrompt, {
+        taskType: task.code,
+      })
 
-      let assistantMessageId: string | undefined
-      if (threadId) {
-        await chatAPI.addMessage(threadId, 'user', userPrompt, {
-          taskType: task.code,
-        })
+      const placeholderMessage = await chatAPI.addMessage(threadId, 'assistant', '', {
+        status: 'pending',
+      })
+      const assistantMessageId = placeholderMessage.id
+      pendingAssistantDbIdRef.current = assistantMessageId
 
-        const placeholderMessage = await chatAPI.addMessage(threadId, 'assistant', '', {
-          status: 'pending',
-        })
-        assistantMessageId = placeholderMessage.id
-        pendingAssistantDbIdRef.current = assistantMessageId
-
-        setThreads((prev) => touchThreadAndSort(prev, threadId))
-      }
+      setThreads((prev) => touchThreadAndSort(prev, threadId))
 
       await sendMessage(userPrompt, {
         taskPrompt,
-        threadId: threadId || undefined,
+        threadId,
         messageId: assistantMessageId,
         taskMeta: task.reportSectionCode
           ? { reportSectionCode: task.reportSectionCode, displayName: task.displayName }
@@ -578,15 +561,7 @@ export function ChatPanel({ mode = 'facts' }: { mode?: 'facts' | 'sheldon' }) {
         useReasoning,
       })
     },
-    [
-      selectedMatter,
-      isLoading,
-      hasDocuments,
-      selectedThreadId,
-      messages.length,
-      mode,
-      sendMessage,
-    ]
+    [selectedMatter, isLoading, hasDocuments, mode, sendMessage, useReasoning]
   )
 
   // Handle input change
